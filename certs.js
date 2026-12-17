@@ -43,13 +43,14 @@
     var rows = parseCSV(text);
     if (rows.length < 2) throw new Error("Le fichier CSV ne contient aucun certificat.");
 
-    var headers = rows.shift().map(function (header) { return header.toLowerCase(); });
+    var headers = rows.shift().map(function (header) { return header.trim().toLowerCase(); });
     var requiredHeaders = ["id", "nom", "formation", "session", "date", "statut"];
     var columns = {};
     requiredHeaders.forEach(function (header) {
       columns[header] = headers.indexOf(header);
       if (columns[header] === -1) throw new Error("Colonne manquante dans le fichier CSV : " + header);
     });
+    columns.validite = headers.indexOf("validité");
 
     var seenIds = {};
     return rows.map(function (cells, index) {
@@ -57,6 +58,9 @@
       requiredHeaders.forEach(function (header) {
         certificate[header] = (cells[columns[header]] || "").replace(/\s+/g, " ").trim();
       });
+      certificate.validite = columns.validite === -1
+        ? ""
+        : (cells[columns.validite] || "").replace(/\s+/g, " ").trim();
 
       if (!certificate.id || !certificate.nom || !certificate.statut) {
         throw new Error("Données incomplètes à la ligne " + (index + 2) + " du fichier CSV.");

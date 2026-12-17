@@ -117,6 +117,7 @@
     addInfo(content, "Formation", certificate.formation);
     addInfo(content, "Session", certificate.session);
     addInfo(content, "Date", certificate.date);
+    if (certificate.validite) addInfo(content, "Validité", certificate.validite);
 
     var pdfLink = element("a", "btn-pdf", "📄 Voir / Télécharger le certificat (PDF)");
     pdfLink.href = encodeURIComponent(certificate.id) + ".pdf";
