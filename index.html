@@ -24,12 +24,20 @@
         .qr-section { margin-top: 25px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; }
         .qr-section p { font-size: 12px; color: #666; margin-bottom: 8px; }
         .qr-code canvas, .qr-code img { border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-radius: 8px; width: 180px; height: 180px; }
+        .card.all-certificates { max-width: 980px; }
+        .home-qr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-top: 20px; }
+        .home-qr-cell { text-align: center; background: #f8fafc; border: 1px solid #e5eaf0; border-radius: 10px; padding: 12px; }
+        .home-qr-cell canvas, .home-qr-cell img { width: 150px; height: 150px; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+        .home-qr-number { font-size: 12px; font-weight: bold; margin-top: 8px; }
+        .home-qr-name { font-size: 11px; min-height: 28px; margin: 5px 0; }
+        .home-qr-download { display: inline-block; color: #0077c8; font-size: 12px; text-decoration: none; font-weight: bold; }
+        .home-qr-download:hover { text-decoration: underline; }
         .footer { background-color: #f8fafc; text-align: center; padding: 12px; font-size: 11px; color: #888; border-top: 1px solid #eee; }
     </style>
 </head>
 <body>
 
-<div class="card">
+<div class="card" id="certificate-card">
     <div class="header">
         <h1>AMTECH EXPERTISES</h1>
         <p>Portail Officiel de Vérification des Certificats</p>

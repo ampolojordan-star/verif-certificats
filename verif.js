@@ -17,6 +17,9 @@
   }
 
   function showSearch() {
+    var card = document.getElementById("certificate-card");
+    if (card) card.classList.add("all-certificates");
+
     var section = element("div", "search-box");
     section.appendChild(element("p", "", "Entrez le numéro du certificat pour vérifier son authenticité :"));
     var form = element("form");
@@ -32,7 +35,61 @@
     button.type = "submit";
     form.appendChild(button);
     section.appendChild(form);
-    container.replaceChildren(section);
+
+    var status = element("div", "", "Chargement des codes QR...");
+    status.id = "home-qr-status";
+    status.style.textAlign = "center";
+    status.style.marginTop = "15px";
+    status.style.color = "#666";
+
+    var grid = element("div", "home-qr-grid");
+    grid.id = "home-qr-grid";
+    container.replaceChildren(section, status, grid);
+
+    loadCertificates().then(function (certificates) {
+      var count = 0;
+      certificates.forEach(function (certificate) {
+        if (certificate.statut.toLowerCase() !== "valide") return;
+
+        var verificationUrl = new URL(window.location.href);
+        verificationUrl.search = "";
+        verificationUrl.hash = "";
+        verificationUrl.searchParams.set("id", certificate.id);
+
+        var cell = element("div", "home-qr-cell");
+        var qrCode = element("div");
+        cell.appendChild(qrCode);
+        new QRCode(qrCode, {
+          text: verificationUrl.toString(),
+          width: 150,
+          height: 150,
+          correctLevel: QRCode.CorrectLevel.H
+        });
+
+        cell.appendChild(element("div", "home-qr-number", certificate.id));
+        cell.appendChild(element("div", "home-qr-name", certificate.nom));
+
+        var download = element("a", "home-qr-download", "Télécharger le QR");
+        download.href = "#";
+        download.addEventListener("click", function (event) {
+          event.preventDefault();
+          var image = qrCode.querySelector("canvas, img");
+          if (!image) return;
+          var link = element("a");
+          link.href = image.tagName === "CANVAS" ? image.toDataURL("image/png") : image.src;
+          link.download = certificate.id + ".png";
+          link.click();
+        });
+        cell.appendChild(download);
+        grid.appendChild(cell);
+        count++;
+      });
+      status.textContent = count
+        ? count + " code" + (count > 1 ? "s" : "") + " QR disponible" + (count > 1 ? "s" : "")
+        : "Aucun code QR disponible.";
+    }).catch(function (error) {
+      status.textContent = error.message;
+    });
   }
 
   function showNotFound(id) {
