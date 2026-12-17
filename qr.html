@@ -13,54 +13,107 @@ button{padding:9px 15px;border:0;border-radius:7px;background:#1b4dd8;color:#fff
 .note{font-size:13px;color:#666;margin:0 0 16px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:20px}
 .cell{background:#fff;border-radius:10px;padding:12px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07);page-break-inside:avoid}
-.cell canvas{width:100%;max-width:150px;height:auto;image-rendering:pixelated}
+.cell canvas,.cell img{width:100%;max-width:150px;height:auto;image-rendering:pixelated}
 .cell .n{font-size:12px;font-weight:700;margin-top:6px}
 .cell .l{font-size:11px;color:#555}
 .cell a{font-size:11px;display:inline-block;margin-top:5px;color:#1b4dd8}
+.error{color:#cf1322}
 @media print{body{background:#fff;padding:0}input,button,.note,h1,.noprint{display:none}#grid{grid-template-columns:repeat(3,1fr);gap:5mm}.cell{box-shadow:none;border:1px dashed #bbb}}
 </style>
 </head>
 <body>
 <h1>Générateur de QR codes</h1>
-<p class="note">Collez l'adresse de votre page de vérification, puis générez. Cliquez sur « Imprimer » pour sortir une planche d'étiquettes.</p>
-<input id="base" placeholder="https://votre-site.netlify.app/verif.html">
-<div class="noprint"><button onclick="gen()">Générer les QR</button><button onclick="window.print()">Imprimer</button></div>
-<div id="grid"></div>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<p class="note">Adresse de la page de vérification, puis générez les QR codes. Cliquez sur « Imprimer » pour imprimer les étiquettes.</p>
+<input id="base" type="url" aria-label="Adresse de la page de vérification" placeholder="https://votre-site.netlify.app/verif.html">
+<div class="noprint">
+    <button id="generate" type="button">Générer les QR</button>
+    <button id="print" type="button">Imprimer</button>
+</div>
+<div id="grid" aria-live="polite"></div>
+<script src="qrcode.min.js"></script>
 <script src="certs.js"></script>
 <script>
 var base = document.getElementById("base");
-base.value = localStorage.getItem("base") || "";
-function gen() {
-  var b = base.value.trim();
-  if (!b) { alert("Collez d'abord l'adresse de la page de vérification."); return; }
-  localStorage.setItem("base", b);
-  var grid = document.getElementById("grid");
-  grid.innerHTML = "";
-  Object.keys(CERTS).forEach(function (id) {
-    var c = CERTS[id];
-    if (c.statut !== "valide") return;
-    var cell = document.createElement("div");
-    cell.className = "cell";
-    var canvas = document.createElement("canvas");
-    QRCode.toCanvas(canvas, b + "?id=" + encodeURIComponent(id), { width: 500, margin: 4, errorCorrectionLevel: "H" });
-    cell.appendChild(canvas);
-    var n = document.createElement("div"); n.className = "n"; n.textContent = c.nom; cell.appendChild(n);
-    var l = document.createElement("div"); l.className = "l"; l.textContent = c.formation; cell.appendChild(l);
-    var i = document.createElement("div"); i.className = "l"; i.textContent = id; cell.appendChild(i);
-    var a = document.createElement("a");
-    a.href = "#"; a.textContent = "Télécharger";
-    a.onclick = function () {
-      var dl = document.createElement("a");
-      dl.href = canvas.toDataURL("image/png");
-      dl.download = id + ".png";
-      dl.click();
-      return false;
-    };
-    cell.appendChild(a);
-    grid.appendChild(cell);
+var grid = document.getElementById("grid");
+base.value = localStorage.getItem("base") || new URL("verif.html", window.location.href).href;
+
+function createCertificateCell(certificate, verificationBase) {
+  var cell = document.createElement("div");
+  cell.className = "cell";
+
+  var qrContainer = document.createElement("div");
+  cell.appendChild(qrContainer);
+  var url = new URL(verificationBase.href);
+  url.searchParams.set("id", certificate.id);
+  new QRCode(qrContainer, {
+    text: url.toString(),
+    width: 500,
+    height: 500,
+    correctLevel: QRCode.CorrectLevel.H
   });
+
+  var name = document.createElement("div");
+  name.className = "n";
+  name.textContent = certificate.nom;
+  cell.appendChild(name);
+  var formation = document.createElement("div");
+  formation.className = "l";
+  formation.textContent = certificate.formation;
+  cell.appendChild(formation);
+  var id = document.createElement("div");
+  id.className = "l";
+  id.textContent = certificate.id;
+  cell.appendChild(id);
+
+  var download = document.createElement("a");
+  download.href = "#";
+  download.textContent = "Télécharger";
+  download.addEventListener("click", function (event) {
+    event.preventDefault();
+    var image = qrContainer.querySelector("canvas, img");
+    if (!image) return;
+    var link = document.createElement("a");
+    link.href = image.tagName === "CANVAS" ? image.toDataURL("image/png") : image.src;
+    link.download = certificate.id + ".png";
+    link.click();
+  });
+  cell.appendChild(download);
+  return cell;
 }
+
+document.getElementById("generate").addEventListener("click", function () {
+  var verificationBase;
+  try {
+    verificationBase = new URL(base.value.trim());
+    if (verificationBase.protocol !== "http:" && verificationBase.protocol !== "https:") {
+      throw new Error("L'adresse doit commencer par http:// ou https://.");
+    }
+  } catch (error) {
+    grid.replaceChildren();
+    var invalidAddress = document.createElement("p");
+    invalidAddress.className = "error";
+    invalidAddress.textContent = error.message || "Adresse de vérification invalide.";
+    grid.appendChild(invalidAddress);
+    return;
+  }
+
+  localStorage.setItem("base", verificationBase.href);
+  grid.replaceChildren();
+  loadCertificates().then(function (certificates) {
+    var validCertificates = certificates.filter(function (certificate) {
+      return certificate.statut.toLowerCase() === "valide";
+    });
+    validCertificates.forEach(function (certificate) {
+      grid.appendChild(createCertificateCell(certificate, verificationBase));
+    });
+  }).catch(function (error) {
+    var message = document.createElement("p");
+    message.className = "error";
+    message.textContent = error.message;
+    grid.appendChild(message);
+  });
+});
+document.getElementById("print").addEventListener("click", function () { window.print(); });
 </script>
 </body>
 </html>
