@@ -42,53 +42,12 @@
     </div>
 </div>
 
+<script src="csv.js"></script>
 <script src="qrcode.min.js"></script>
 <script>
     const params = new URLSearchParams(window.location.search);
     const certId = params.get('id');
     const container = document.getElementById('resultat');
-
-    function parseCSV(text, separator) {
-        const rows = [];
-        let row = [];
-        let field = '';
-        let quoted = false;
-        const source = text.replace(/^\uFEFF/, '');
-
-        for (let i = 0; i < source.length; i++) {
-            const char = source[i];
-            if (quoted) {
-                if (char === '"' && source[i + 1] === '"') {
-                    field += '"';
-                    i++;
-                } else if (char === '"') {
-                    quoted = false;
-                } else {
-                    field += char;
-                }
-            } else if (char === '"' && field === '') {
-                quoted = true;
-            } else if (char === separator) {
-                row.push(field);
-                field = '';
-            } else if (char === '\r' || char === '\n') {
-                if (char === '\r' && source[i + 1] === '\n') i++;
-                row.push(field);
-                rows.push(row);
-                row = [];
-                field = '';
-            } else {
-                field += char;
-            }
-        }
-
-        if (quoted) throw new Error('Le fichier CSV contient un champ entre guillemets non terminé.');
-        if (field !== '' || row.length > 0) {
-            row.push(field);
-            rows.push(row);
-        }
-        return rows;
-    }
 
     function addInfoRow(parent, label, value, extraClass) {
         const row = document.createElement('div');
@@ -132,10 +91,17 @@
                 );
 
                 if (!record) {
-                    container.innerHTML = `
-                        <div class="badge-erreur">❌ Certificat introuvable (${certId}).</div>
-                        <div style="text-align:center; margin-top:15px;"><a href="?" style="color:#0077c8;">Faire une nouvelle recherche</a></div>
-                    `;
+                    const error = document.createElement('div');
+                    error.className = 'badge-erreur';
+                    error.textContent = `❌ Certificat introuvable (${certId}).`;
+                    const retry = document.createElement('div');
+                    retry.style.cssText = 'text-align:center; margin-top:15px;';
+                    const retryLink = document.createElement('a');
+                    retryLink.href = '?';
+                    retryLink.style.color = '#0077c8';
+                    retryLink.textContent = 'Faire une nouvelle recherche';
+                    retry.appendChild(retryLink);
+                    container.replaceChildren(error, retry);
                     return;
                 }
 
@@ -146,8 +112,10 @@
                 const id = value('id');
                 const result = document.createElement('div');
                 const badge = document.createElement('div');
-                badge.className = 'badge-valide';
-                badge.textContent = `✅ CERTIFICAT AUTHENTIQUE (${value('statut') || 'Valide'})`;
+                const statut = value('statut') || 'Valide';
+                const valid = statut.toLowerCase() === 'valide';
+                badge.className = valid ? 'badge-valide' : 'badge-erreur';
+                badge.textContent = `${valid ? '✅ CERTIFICAT AUTHENTIQUE' : '❌ CERTIFICAT NON VALIDE'} (${statut})`;
                 result.appendChild(badge);
                 addInfoRow(result, 'Numéro', id);
                 addInfoRow(result, 'Titulaire', value('nom'), 'nom-candidat');
