@@ -1,46 +1,66 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Vérification de Certificat - AMTECH EXPERTISES</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: #333; }
-        .card { background: #ffffff; max-width: 500px; width: 100%; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1); overflow: hidden; border-top: 6px solid #0077c8; }
-        .header { text-align: center; padding: 25px 20px 15px; border-bottom: 1px solid #eee; }
-        .header h1 { margin: 0; color: #0077c8; font-size: 22px; }
-        .header p { margin: 5px 0 0; font-size: 13px; color: #666; }
-        .content { padding: 25px; }
-        .search-box { text-align: center; }
-        .search-box input { width: 85%; padding: 12px; font-size: 16px; border: 2px solid #0077c8; border-radius: 8px; margin-bottom: 12px; text-align: center; }
-        .search-box button { background-color: #0077c8; color: white; border: none; padding: 12px 25px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; }
-        .badge-valide { background-color: #e6f7ed; color: #1e7e34; border: 1px solid #b7eb8f; padding: 10px; border-radius: 6px; text-align: center; font-weight: bold; margin-bottom: 20px; }
-        .badge-erreur { background-color: #fff1f0; color: #cf1322; border: 1px solid #ffa39e; padding: 15px; border-radius: 6px; text-align: center; font-weight: bold; }
-        .info-row { margin-bottom: 12px; border-bottom: 1px dashed #e0e0e0; padding-bottom: 8px; }
-        .info-label { font-size: 11px; text-transform: uppercase; color: #777; font-weight: bold; }
-        .info-value { font-size: 16px; color: #111; margin-top: 3px; }
-        .nom-candidat { color: #0077c8; font-size: 19px; font-weight: bold; }
-        .btn-pdf { display: block; text-align: center; background-color: #0077c8; color: #ffffff; text-decoration: none; padding: 14px; border-radius: 8px; font-weight: bold; margin-top: 20px; }
-        .qr-section { margin-top: 25px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; }
-        .qr-section p { font-size: 12px; color: #666; margin-bottom: 8px; }
-        .qr-code canvas, .qr-code img { border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-radius: 8px; width: 180px; height: 180px; }
-        .footer { background-color: #f8fafc; text-align: center; padding: 12px; font-size: 11px; color: #888; border-top: 1px solid #eee; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Générateur de QR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f4f5f7;color:#1a1a1a;padding:24px}
+h1{font-size:19px;margin:0 0 14px}
+input{padding:9px 11px;border:1px solid #ccd;border-radius:7px;font:inherit;width:100%;max-width:520px;margin-bottom:9px}
+button{padding:9px 15px;border:0;border-radius:7px;background:#1b4dd8;color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-right:8px}
+.note{font-size:13px;color:#666;margin:0 0 16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:20px}
+.cell{background:#fff;border-radius:10px;padding:12px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07);page-break-inside:avoid}
+.cell canvas{width:100%;max-width:150px;height:auto;image-rendering:pixelated}
+.cell .n{font-size:12px;font-weight:700;margin-top:6px}
+.cell .l{font-size:11px;color:#555}
+.cell a{font-size:11px;display:inline-block;margin-top:5px;color:#1b4dd8}
+@media print{body{background:#fff;padding:0}input,button,.note,h1,.noprint{display:none}#grid{grid-template-columns:repeat(3,1fr);gap:5mm}.cell{box-shadow:none;border:1px dashed #bbb}}
+</style>
 </head>
 <body>
-<div class="card">
-    <div class="header">
-        <h1>AMTECH EXPERTISES</h1>
-        <p>Portail Officiel de Vérification des Certificats</p>
-    </div>
-    <div class="content" id="resultat" aria-live="polite"></div>
-    <div class="footer">
-        AMTECH EXPERTISES - Base Industrielle, Pointe-Noire, Congo<br>
-        Agrément N° 171/MEEFQ/CAB/DGFQE/DDFQE-PN/SD
-    </div>
-</div>
-<script src="qrcode.min.js"></script>
+<h1>Générateur de QR codes</h1>
+<p class="note">Collez l'adresse de votre page de vérification, puis générez. Cliquez sur « Imprimer » pour sortir une planche d'étiquettes.</p>
+<input id="base" placeholder="https://votre-site.netlify.app/verif.html">
+<div class="noprint"><button onclick="gen()">Générer les QR</button><button onclick="window.print()">Imprimer</button></div>
+<div id="grid"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="certs.js"></script>
-<script src="verif.js"></script>
+<script>
+var base = document.getElementById("base");
+base.value = localStorage.getItem("base") || "";
+function gen() {
+  var b = base.value.trim();
+  if (!b) { alert("Collez d'abord l'adresse de la page de vérification."); return; }
+  localStorage.setItem("base", b);
+  var grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  Object.keys(CERTS).forEach(function (id) {
+    var c = CERTS[id];
+    if (c.statut !== "valide") return;
+    var cell = document.createElement("div");
+    cell.className = "cell";
+    var canvas = document.createElement("canvas");
+    QRCode.toCanvas(canvas, b + "?id=" + encodeURIComponent(id), { width: 500, margin: 4, errorCorrectionLevel: "H" });
+    cell.appendChild(canvas);
+    var n = document.createElement("div"); n.className = "n"; n.textContent = c.nom; cell.appendChild(n);
+    var l = document.createElement("div"); l.className = "l"; l.textContent = c.formation; cell.appendChild(l);
+    var i = document.createElement("div"); i.className = "l"; i.textContent = id; cell.appendChild(i);
+    var a = document.createElement("a");
+    a.href = "#"; a.textContent = "Télécharger";
+    a.onclick = function () {
+      var dl = document.createElement("a");
+      dl.href = canvas.toDataURL("image/png");
+      dl.download = id + ".png";
+      dl.click();
+      return false;
+    };
+    cell.appendChild(a);
+    grid.appendChild(cell);
+  });
+}
+</script>
 </body>
 </html>

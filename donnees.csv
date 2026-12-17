@@ -1,37 +1,46 @@
-﻿ID;Nom;Formation;Session;Date;Statut;Validité ;Lien_QR
+﻿ID;Nom;Formation;Session;Date;Statut;Validité 
 CERT-2026-001;"M. Jordan AMPOLO 
 NGAMPIO";"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2027"
 CERT-2026-002;"Mme Anna 
 Koundi SOUNGA";"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2028"
 CERT-2026-003;Fridolin BISSILA;"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2029"
 CERT-2026-004;Franck Dhoryon GANGUIA NGATSE;"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2030"
 CERT-2026-005;Bruno MUBAMBA;"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2031"
 CERT-2026-006;Chaplin Faussene MALONGA;"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2032"
 CERT-2026-007;Belive Geopam TATY MAVOUNGOU;"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2033"
 CERT-2026-008;Darel BADINGA;"PILOTAGE DE PROCESSUS 
 AU SEIN D'UN SYSTEME DE
  MANAGEMENT INTEGRE QSE";"Du 09 au 10 décembre
- 2026 ";16.12.2026;Valide;un (1) an, jusqu’au 10 décembre 2027;
+ 2026 ";16.12.2026;Valide;"un (1) an,
+ jusqu’au 10 décembre 2034"
 CERT-2026-009;M. Remy Alexy N’GOYI;PILOTAGE ET DEPLOIEMENT D’UN SYSTÈME DE MANAGEMENT DE LA RSE SELON L’ISO 26000;"Du 15 au 17 décembre
- 2026 ";17.12.2026;Valide;Trois  (3) ans, jusqu’au 17 décembre 2029;
+ 2026 ";17.12.2026;Valide;"Trois  (3) ans, jusqu’
+au 17 décembre 2029"
