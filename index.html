@@ -22,7 +22,7 @@
         .nom-candidat { color: #0077c8; font-size: 19px; font-weight: bold; }
         .btn-pdf { display: block; text-align: center; background-color: #0077c8; color: #ffffff; text-decoration: none; padding: 14px; border-radius: 8px; font-weight: bold; margin-top: 20px; }
         .qr-section { margin-top: 25px; padding-top: 15px; border-top: 1px solid #eee; text-align: center; }
-        .qr-section img, .qr-section canvas { border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-radius: 8px; width: 180px; height: 180px; }
+        .qr-section img { border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-radius: 8px; width: 180px; height: 180px; }
         .footer { background-color: #f8fafc; text-align: center; padding: 12px; font-size: 11px; color: #888; border-top: 1px solid #eee; }
     </style>
 </head>
@@ -42,41 +42,7 @@
     </div>
 </div>
 
-<script src="qrcode.min.js"></script>
 <script>
-    function parseCSV(text) {
-        const rows = [];
-        let row = [];
-        let value = '';
-        let quoted = false;
-
-        for (let i = 0; i < text.length; i++) {
-            const char = text[i];
-            if (char === '"') {
-                if (quoted && text[i + 1] === '"') {
-                    value += '"';
-                    i++;
-                } else {
-                    quoted = !quoted;
-                }
-            } else if (char === ';' && !quoted) {
-                row.push(value.trim());
-                value = '';
-            } else if ((char === '\n' || char === '\r') && !quoted) {
-                if (char === '\r' && text[i + 1] === '\n') i++;
-                row.push(value.trim());
-                if (row.some(part => part !== '')) rows.push(row);
-                row = [];
-                value = '';
-            } else {
-                value += char;
-            }
-        }
-        row.push(value.trim());
-        if (row.some(part => part !== '')) rows.push(row);
-        return rows;
-    }
-
     const params = new URLSearchParams(window.location.search);
     const certId = params.get('id');
     const container = document.getElementById('resultat');
@@ -100,11 +66,12 @@
             })
             .then(csvText => {
                 const textePropre = csvText.replace(/^\uFEFF/, '').trim();
-                const lignes = parseCSV(textePropre);
+                const lignes = textePropre.split(/\r?\n/);
                 let trouve = false;
+                const separateur = lignes[0].includes(';') ? ';' : ',';
 
                 for (let i = 1; i < lignes.length; i++) {
-                    const colonnes = lignes[i];
+                    const colonnes = lignes[i].split(separateur);
                     if (colonnes[0] && colonnes[0].trim().toUpperCase() === certId.trim().toUpperCase()) {
                         trouve = true;
                         const id = colonnes[0].trim();
@@ -114,7 +81,10 @@
                         const date = colonnes[4] ? colonnes[4].trim() : '';
                         const statut = colonnes[5] ? colonnes[5].trim() : 'Valide';
 
+                        // API 100% gratuite et illimitée pour générer le QR code
                         const urlFiche = window.location.origin + window.location.pathname + "?id=" + encodeURIComponent(id);
+                        const qrImageUrl = "https://qrserver.com" + encodeURIComponent(urlFiche);
+
                         container.innerHTML = `
                             <div class="badge-valide">✅ CERTIFICAT AUTHENTIQUE (${statut})</div>
                             <div class="info-row"><div class="info-label">Numéro</div><div class="info-value"><strong>${id}</strong></div></div>
@@ -122,20 +92,14 @@
                             <div class="info-row"><div class="info-label">Formation</div><div class="info-value">${formation}</div></div>
                             <div class="info-row"><div class="info-label">Session</div><div class="info-value">${session}</div></div>
                             <div class="info-row" style="border:none;"><div class="info-label">Date</div><div class="info-value">${date}</div></div>
-
-                            <a href="${encodeURIComponent(id)}.pdf" target="_blank" class="btn-pdf">📄 Voir / Télécharger le Certificat (PDF)</a>
+                            
+                            <a href="pdf/${id}.pdf" target="_blank" class="btn-pdf">📄 Voir / Télécharger le Certificat (PDF)</a>
 
                             <div class="qr-section">
-                                <p style="font-size:12px; color:#666; margin-bottom:8px;">QR Code du certificat :</p>
-                                <div id="qr-code"></div>
+                                <p style="font-size:12px; color:#666; margin-bottom:8px;">QR Code gratuit (Faites un clic droit > Enregistrer l'image) :</p>
+                                <img src="${qrImageUrl}" alt="QR Code du certificat">
                             </div>
                         `;
-                        new QRCode(document.getElementById("qr-code"), {
-                            text: urlFiche,
-                            width: 180,
-                            height: 180,
-                            correctLevel: QRCode.CorrectLevel.H
-                        });
                         break;
                     }
                 }

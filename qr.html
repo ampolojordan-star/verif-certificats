@@ -13,7 +13,7 @@ button{padding:9px 15px;border:0;border-radius:7px;background:#1b4dd8;color:#fff
 .note{font-size:13px;color:#666;margin:0 0 16px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:20px}
 .cell{background:#fff;border-radius:10px;padding:12px;text-align:center;box-shadow:0 1px 6px rgba(0,0,0,.07);page-break-inside:avoid}
-.cell canvas,.cell img{width:100%;max-width:150px;height:auto;image-rendering:pixelated}
+.cell canvas{width:100%;max-width:150px;height:auto;image-rendering:pixelated}
 .cell .n{font-size:12px;font-weight:700;margin-top:6px}
 .cell .l{font-size:11px;color:#555}
 .cell a{font-size:11px;display:inline-block;margin-top:5px;color:#1b4dd8}
@@ -26,81 +26,41 @@ button{padding:9px 15px;border:0;border-radius:7px;background:#1b4dd8;color:#fff
 <input id="base" placeholder="https://votre-site.netlify.app/verif.html">
 <div class="noprint"><button onclick="gen()">Générer les QR</button><button onclick="window.print()">Imprimer</button></div>
 <div id="grid"></div>
-<script src="qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="certs.js"></script>
 <script>
 var base = document.getElementById("base");
-base.value = localStorage.getItem("base") || (window.location.origin + window.location.pathname.replace(/qr\.html$/, "index.html"));
-
-function parseCSV(text) {
-  var rows = [], row = [], value = "", quoted = false;
-  text = text.replace(/^\uFEFF/, "");
-  for (var i = 0; i < text.length; i++) {
-    var char = text[i];
-    if (char === '"') {
-      if (quoted && text[i + 1] === '"') { value += '"'; i++; }
-      else quoted = !quoted;
-    } else if (char === ';' && !quoted) {
-      row.push(value.trim()); value = "";
-    } else if ((char === '\n' || char === '\r') && !quoted) {
-      if (char === '\r' && text[i + 1] === '\n') i++;
-      row.push(value.trim());
-      if (row.some(function (part) { return part !== ""; })) rows.push(row);
-      row = []; value = "";
-    } else value += char;
-  }
-  row.push(value.trim());
-  if (row.some(function (part) { return part !== ""; })) rows.push(row);
-  return rows;
-}
-
+base.value = localStorage.getItem("base") || "";
 function gen() {
   var b = base.value.trim();
   if (!b) { alert("Collez d'abord l'adresse de la page de vérification."); return; }
   localStorage.setItem("base", b);
   var grid = document.getElementById("grid");
   grid.innerHTML = "";
-  fetch("donnees.csv")
-    .then(function (response) { if (!response.ok) throw new Error("CSV introuvable"); return response.text(); })
-    .then(function (text) {
-      var rows = parseCSV(text);
-      for (var i = 1; i < rows.length; i++) {
-        var id = rows[i][0], nom = rows[i][1] || "", formation = rows[i][2] || "";
-        if (!id) continue;
-        var cell = document.createElement("div");
-        cell.className = "cell";
-        var qrContainer = document.createElement("div");
-        qrContainer.className = "qr";
-        cell.appendChild(qrContainer);
-        new QRCode(qrContainer, {
-          text: b + (b.indexOf("?") === -1 ? "?id=" : "&id=") + encodeURIComponent(id),
-          width: 500,
-          height: 500,
-          correctLevel: QRCode.CorrectLevel.H
-        });
-        var n = document.createElement("div"); n.className = "n"; n.textContent = nom; cell.appendChild(n);
-        var l = document.createElement("div"); l.className = "l"; l.textContent = formation; cell.appendChild(l);
-        var iel = document.createElement("div"); iel.className = "l"; iel.textContent = id; cell.appendChild(iel);
-        var a = document.createElement("a");
-        a.href = "#"; a.textContent = "Télécharger";
-        a.onclick = function (container, certificateId) {
-          return function () {
-            var source = container.querySelector("canvas") || container.querySelector("img");
-            if (!source) return false;
-            var dl = document.createElement("a");
-            dl.href = source.tagName === "CANVAS" ? source.toDataURL("image/png") : source.src;
-            dl.download = certificateId + ".png";
-            dl.click();
-            return false;
-          };
-        }(qrContainer, id);
-        cell.appendChild(a);
-        grid.appendChild(cell);
-      }
-    })
-    .catch(function () { document.getElementById("grid").innerHTML = "<p>Impossible de charger donnees.csv.</p>"; });
+  Object.keys(CERTS).forEach(function (id) {
+    var c = CERTS[id];
+    if (c.statut !== "valide") return;
+    var cell = document.createElement("div");
+    cell.className = "cell";
+    var canvas = document.createElement("canvas");
+    QRCode.toCanvas(canvas, b + "?id=" + encodeURIComponent(id), { width: 500, margin: 4, errorCorrectionLevel: "H" });
+    cell.appendChild(canvas);
+    var n = document.createElement("div"); n.className = "n"; n.textContent = c.nom; cell.appendChild(n);
+    var l = document.createElement("div"); l.className = "l"; l.textContent = c.formation; cell.appendChild(l);
+    var i = document.createElement("div"); i.className = "l"; i.textContent = id; cell.appendChild(i);
+    var a = document.createElement("a");
+    a.href = "#"; a.textContent = "Télécharger";
+    a.onclick = function () {
+      var dl = document.createElement("a");
+      dl.href = canvas.toDataURL("image/png");
+      dl.download = id + ".png";
+      dl.click();
+      return false;
+    };
+    cell.appendChild(a);
+    grid.appendChild(cell);
+  });
 }
-
-gen();
 </script>
 </body>
 </html>
